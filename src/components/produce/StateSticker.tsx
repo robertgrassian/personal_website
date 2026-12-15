@@ -1,30 +1,21 @@
 import { chooseProduceState } from "@/app/produce/actions";
-import { caveat } from "@/lib/fonts";
-import type { ProduceSketch } from "@/lib/produce/sketch";
-import { BORDER_VIEWBOX } from "@/lib/produce/sketchBoxes";
 import { STATES } from "@/lib/produce/states";
 import type { UsState } from "@/lib/produce/types";
-import { RoughFrame } from "./RoughFrame";
 
+// The masthead's place line: "California", with the state switch tucked behind a <details>.
 // A Server Component: <details> opens without JavaScript, and a <form> whose action is a Server
 // Action posts without it too (React progressive enhancement), so this ships no client code.
-export function StateSticker({
-  state,
-  regionName,
-  sketch,
-}: {
-  state: UsState;
-  regionName: string | null;
-  sketch: ProduceSketch;
-}) {
+export function StateSticker({ state, regionName }: { state: UsState; regionName: string | null }) {
   return (
-    <div className="produce-sticker-row">
-      <span className={`produce-sticker ${caveat.className}`}>
-        <RoughFrame d={sketch.borders[0]} viewBox={BORDER_VIEWBOX} />
-        {state.name}
-      </span>
+    <div className="produce-place">
+      <span className="produce-place-name">{state.name}</span>
+      {/* Only when it says something: a state that is its own region would read "season data
+          for California". */}
+      {regionName && regionName !== state.name && (
+        <span className="produce-place-region">season data for {regionName}</span>
+      )}
       <details className="produce-change">
-        <summary>Change state</summary>
+        <summary>change</summary>
         <form action={chooseProduceState} className="produce-change-form">
           <label htmlFor="produce-state" className="sr-only">
             State
@@ -36,10 +27,9 @@ export function StateSticker({
               </option>
             ))}
           </select>
-          <button type="submit">Show this state</button>
+          <button type="submit">Go</button>
         </form>
       </details>
-      {regionName && <p className="produce-region-line">Season data for {regionName}</p>}
     </div>
   );
 }

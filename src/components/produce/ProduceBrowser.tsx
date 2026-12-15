@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AuthButton } from "@/components/AuthButton";
 import { MenuItem } from "@/components/ui/MenuItem";
-import { caveat } from "@/lib/fonts";
 import { matchesQuery, type ProduceItem } from "@/lib/produce/browse";
 import { CATEGORY_LABELS } from "@/lib/produce/categories";
 import type { ProduceCategory } from "@/lib/produce/types";
@@ -22,13 +21,9 @@ import {
   type SeasonId,
   type View,
 } from "@/lib/produce/season";
-import type { ProduceSketch } from "@/lib/produce/sketch";
-import { UNDERLINE_VIEWBOX } from "@/lib/produce/sketchBoxes";
 import { basketCount } from "@/lib/produce/tastings";
 import { PeriodPicker } from "./PeriodPicker";
-import { RoughFrame } from "./RoughFrame";
 import { SeedPacket } from "./SeedPacket";
-import { SeasonKey } from "./SeasonStrip";
 import { ProduceDetail } from "./ProduceDetail";
 import { useTastings, type Tastings } from "./useTastings";
 
@@ -41,7 +36,9 @@ type Props = {
   initialMonth: number;
   timeZone: string;
   regionName: string;
-  sketch: ProduceSketch;
+  // The Tried stamp's rough ring. Only this one path crosses to the client: rough.js stays on the
+  // server (see sketch.ts), and the other sketch paths are not drawn on this page.
+  ring: string;
 };
 
 // "this fall", "this month", "in spring", "in October": the real season or month reads as "this".
@@ -100,7 +97,7 @@ export function ProduceBrowser({
   initialMonth,
   timeZone,
   regionName,
-  sketch,
+  ring,
 }: Props) {
   // Initialised from the server's prop, never from the browser clock: the first client render has
   // to produce the same HTML the server did, or React reports a hydration mismatch.
@@ -135,7 +132,6 @@ export function ProduceBrowser({
     setView((v) => ({ season: v.season, month }));
   };
   const nowSeason = seasonOf(nowMonth);
-  const backToNow = () => pickSeason(nowSeason);
 
   const period = useMemo(() => periodOf(view), [view]);
   const when = whenLabel(view, nowMonth);
@@ -170,53 +166,43 @@ export function ProduceBrowser({
 
   return (
     <>
-      <section aria-label="Season and month" className="mt-8">
-        <PeriodPicker
-          view={view}
-          nowMonth={nowMonth}
-          sketch={sketch}
-          onSeason={pickSeason}
-          onMonth={pickMonth}
-        />
-        <p className="produce-count" aria-live="polite">
-          <span>
-            {searching ? `Matches for \u201c${query.trim()}\u201d` : (filterLabel ?? "Everything")}{" "}
-            in season {when}: {total}
-          </span>
-          {!showingNow && (
-            <button type="button" className="produce-back" onClick={backToNow}>
-              Back to {SEASONS[nowSeason].label.toLowerCase()}
-            </button>
-          )}
+      {/* The whole control panel is two lines of type: when, then what. The legend for the
+          season strips lives in the detail dialog, where the strip is large enough to need one. */}
+      <section aria-label="Season and filters" className="produce-controls">
+        <PeriodPicker view={view} nowMonth={nowMonth} onSeason={pickSeason} onMonth={pickMonth} />
+        <div className="produce-filters">
+          <ul className="produce-tabs" aria-label="Show">
+            {(["all", ...categories] as Filter[]).map((c) => (
+              <li key={c}>
+                <button
+                  type="button"
+                  className="produce-tab"
+                  aria-pressed={filter === c}
+                  onClick={() => setFilter(c)}
+                >
+                  {c === "all" ? "All" : CATEGORY_LABELS[c]}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {/* Searches past the season: a match that is out of season for the period on show lists
+              under the groups, dimmed but still openable, rather than vanishing. */}
+          <input
+            type="search"
+            className="produce-search"
+            aria-label="Search produce"
+            placeholder="Find…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+        {/* Sighted readers see the result in the group counts; this says it once for a screen
+            reader after each change. */}
+        <p className="sr-only" aria-live="polite">
+          {searching ? `Matches for \u201c${query.trim()}\u201d` : (filterLabel ?? "Everything")} in
+          season {when}: {total}
         </p>
       </section>
-
-      {/* Searches past the season: a match that is out of season for the period on show lists
-          under the groups, dimmed but still openable, rather than vanishing. */}
-      <input
-        type="search"
-        className="produce-search"
-        aria-label="Search produce"
-        placeholder="Search produce…"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
-
-      <div role="group" aria-label="Show" className="produce-chips">
-        {(["all", ...categories] as Filter[]).map((c) => (
-          <button
-            key={c}
-            type="button"
-            className="produce-chip"
-            aria-pressed={filter === c}
-            onClick={() => setFilter(c)}
-          >
-            {c === "all" ? "All" : CATEGORY_LABELS[c]}
-          </button>
-        ))}
-      </div>
-
-      <SeasonKey />
 
       {/* Both halves are in the static HTML for every visitor. The pre-paint data-authed flag and
           the data-hide-* rules in globals.css drop the one that does not apply, so neither
@@ -238,15 +224,10 @@ export function ProduceBrowser({
         </p>
       ) : (
         groups.map((group) => (
-          <section key={group.id} aria-labelledby={`group-${group.id}`} className="mt-10">
-            <h2 id={`group-${group.id}`} className={`produce-group-heading ${caveat.className}`}>
+          <section key={group.id} aria-labelledby={`group-${group.id}`} className="produce-group">
+            <h2 id={`group-${group.id}`} className="produce-group-heading">
               {GROUP_LABELS[group.id]}
               <span className="produce-group-count">{group.items.length}</span>
-              <RoughFrame
-                d={sketch.underline}
-                viewBox={UNDERLINE_VIEWBOX}
-                className="produce-underline"
-              />
             </h2>
             <ul className="produce-grid">
               {group.items.map((item) => (
@@ -260,7 +241,7 @@ export function ProduceBrowser({
                         ? runNote(item.season, period, showingNow ? nowMonth : null)
                         : null
                     }
-                    sketch={sketch}
+                    ring={ring}
                     tried={tracking.tastings.has(item.slug)}
                     onOpen={setOpenSlug}
                   />
@@ -272,15 +253,10 @@ export function ProduceBrowser({
       )}
 
       {outOfSeason.length > 0 && (
-        <section aria-labelledby="group-out" className="produce-group--out mt-10">
-          <h2 id="group-out" className={`produce-group-heading ${caveat.className}`}>
+        <section aria-labelledby="group-out" className="produce-group produce-group--out">
+          <h2 id="group-out" className="produce-group-heading">
             Not in season {when}
             <span className="produce-group-count">{outOfSeason.length}</span>
-            <RoughFrame
-              d={sketch.underline}
-              viewBox={UNDERLINE_VIEWBOX}
-              className="produce-underline"
-            />
           </h2>
           <ul className="produce-grid">
             {outOfSeason.map((item) => (
@@ -289,7 +265,7 @@ export function ProduceBrowser({
                   item={item}
                   period={period}
                   note={null}
-                  sketch={sketch}
+                  ring={ring}
                   tried={tracking.tastings.has(item.slug)}
                   onOpen={setOpenSlug}
                 />
@@ -305,7 +281,7 @@ export function ProduceBrowser({
           item={open}
           period={period}
           regionName={regionName}
-          ring={sketch.circle}
+          ring={ring}
           tracking={tracking}
           onClose={() => {
             // A failed write's message belongs to the dialog it happened in.

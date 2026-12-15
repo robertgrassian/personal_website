@@ -2,7 +2,6 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ModalShell } from "@/components/video_games/ModalShell";
-import { caveat } from "@/lib/fonts";
 import { signInPath } from "@/lib/nextPath";
 import type { ProduceItem } from "@/lib/produce/browse";
 import { periodRange, seasonLabel, type Period } from "@/lib/produce/season";
@@ -113,7 +112,7 @@ export function ProduceDetail({
   return (
     <ModalShell
       label={item.name}
-      title={<span className={`${caveat.className} text-3xl`}>{item.name}</span>}
+      title={<span className="produce-detail-title">{item.name}</span>}
       subtitle={item.aka ? `Also called ${item.aka.join(", ")}` : undefined}
       onClose={onClose}
       error={tracking.error}

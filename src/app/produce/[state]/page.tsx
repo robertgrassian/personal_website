@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { caveat } from "@/lib/fonts";
 import { notFound } from "next/navigation";
 import { ProduceBrowser } from "@/components/produce/ProduceBrowser";
 import { ProduceHeading } from "@/components/produce/ProduceHeading";
@@ -46,8 +45,10 @@ export default async function ProduceStatePage({ params }: Props) {
 
   return (
     <main className="produce-main">
-      <ProduceHeading sketch={sketch} />
-      <StateSticker state={state} regionName={region?.name ?? null} sketch={sketch} />
+      <header className="produce-masthead">
+        <StateSticker state={state} regionName={region?.name ?? null} />
+        <ProduceHeading />
+      </header>
 
       {region ? (
         <ProduceBrowser
@@ -58,13 +59,13 @@ export default async function ProduceStatePage({ params }: Props) {
           initialMonth={currentMonth(region.timeZone)}
           timeZone={region.timeZone}
           regionName={region.name}
-          sketch={sketch}
+          ring={sketch.circle}
         />
       ) : (
         <section className="produce-uncovered">
           <p className="text-lg">We don&apos;t have season data for {state.name} yet.</p>
           <p className="mt-2 produce-soft">These states have it:</p>
-          <ul className={`produce-state-links ${caveat.className}`}>
+          <ul className="produce-state-links">
             {COVERED_STATES.map((s) => (
               <li key={s.code}>
                 <Link href={produceStatePath(s.code)}>{s.name}</Link>

@@ -287,6 +287,13 @@ A page built at deploy time would show the deploy's month forever. So:
 
 ## Look and feel
 
+**Superseded on 2026-12-15 by the seed-catalog look** (`produce.css` header): EB Garamond
+throughout, one ink and a spot red, hairline rules, pictures set straight on the paper, and the
+controls cut to two lines of text tabs. The Caveat lettering, rough.js card borders, underlines,
+season glyphs and selection loops are gone; rough.js now draws only the Tried stamp's ring. In
+the dark every picture sits on a paper clipping. What follows is the Phase 1 to 5 look, kept for
+its reasoning (the rough.js constraints still apply to the stamp).
+
 **Two scenes, one per color scheme**, which is also how this page meets the always-support-both-modes
 rule:
 

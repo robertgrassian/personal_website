@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { caveat } from "@/lib/fonts";
 import { ProduceHeading } from "@/components/produce/ProduceHeading";
 import { produceStatePath } from "@/lib/produce/resolveState";
-import { produceSketch } from "@/lib/produce/sketch";
 import { COVERED_STATES, STATES } from "@/lib/produce/states";
 
 // Static. Middleware sends anyone it can place (a cookie, or a US IP) straight to their state, so
@@ -20,11 +18,13 @@ export default function ProducePickerPage() {
   const others = STATES.filter((s) => s.region === null);
   return (
     <main className="produce-main">
-      <ProduceHeading sketch={produceSketch()} />
-      <p className="mt-6 text-lg">Pick your state.</p>
+      <header className="produce-masthead">
+        <p className="produce-place">Pick your state</p>
+        <ProduceHeading />
+      </header>
 
       <h2 className="produce-picker-heading">With season data</h2>
-      <ul className={`produce-state-links ${caveat.className}`}>
+      <ul className="produce-state-links">
         {COVERED_STATES.map((s) => (
           <li key={s.code}>
             <Link href={produceStatePath(s.code)}>{s.name}</Link>
