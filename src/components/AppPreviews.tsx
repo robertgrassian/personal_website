@@ -26,7 +26,7 @@ export function ProducePreview() {
 const PLAYERS = [
   { name: "Kirby", total: 142 },
   { name: "Robert", total: 118 },
-  { name: "Alex", total: 96 },
+  { name: "Julie", total: 96 },
 ];
 
 export function Flip7Preview() {
