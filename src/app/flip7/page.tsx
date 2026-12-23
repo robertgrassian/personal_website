@@ -10,10 +10,6 @@ export default function Flip7Page() {
   return (
     <>
       <h1 className="text-2xl font-semibold">Flip 7 scoreboard</h1>
-      <p className="mt-2 text-muted">
-        One shared scoreboard for the table. When someone reaches 200, the highest total at the end
-        of that round wins.
-      </p>
       <StartOrJoin />
     </>
   );
