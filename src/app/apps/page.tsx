@@ -32,6 +32,7 @@ export default function AppsPage() {
                 <h2 className="font-semibold text-foreground transition-colors duration-150 group-hover:text-link">
                   {app.title}
                 </h2>
+                <p className="mt-1 text-sm text-muted">{app.description}</p>
               </div>
             </Link>
           </li>

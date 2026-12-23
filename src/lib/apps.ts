@@ -4,10 +4,12 @@ export const OTHER_APPS = [
   {
     href: "/produce",
     title: "Produce Tracker",
+    description: "What's growing near you this month",
   },
   {
     href: "/flip7",
     title: "Flip 7 Scoreboard",
+    description: "Keep score together, from everyone's phones",
   },
 ] as const;
 
