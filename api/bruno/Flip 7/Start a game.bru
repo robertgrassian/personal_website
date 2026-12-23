@@ -1,0 +1,23 @@
+meta {
+  name: Start a game
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}{{apiPrefix}}/flip7/games
+  body: none
+  auth: none
+}
+
+docs {
+  Creates an empty Flip 7 scoreboard and returns it with its four-letter `code`.
+
+  No sign-in anywhere in this folder: the code is the credential, and whoever has
+  it can read and edit that game. There is no account to charge, so creating is
+  limited site-wide to 60 an hour. Games idle for 7 days are deleted here too.
+
+  - 201 the game, as described under `Read a game`
+  - 429 the site-wide budget is spent
+  - 503 preview deploy, or no free code was found
+}

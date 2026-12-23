@@ -32,6 +32,9 @@ _PLACEHOLDERS = {
     "{{otherUsername}}": "{username}",
     "{{year}}": "{year}",
     "{{produceSlug}}": "{slug}",
+    "{{flip7Code}}": "{code}",
+    "{{flip7PlayerId}}": "{player_id}",
+    "{{flip7Round}}": "{round}",
 }
 
 

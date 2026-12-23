@@ -20,7 +20,7 @@ app/
   repositories/     all DB access — nothing else touches the database
   schemas/          Pydantic request/response DTOs (mirror the FE TS types)
   models/           SQLAlchemy 2.0 entities; core/db.py has engine + get_db dependency
-alembic/            migrations (env.py scoped to the public schema — auth etc. are Supabase's)
+alembic/            migrations (env.py scoped to the public and flip7 schemas; auth etc. are Supabase's)
 scripts/seed.py     CSV → DB seed (idempotent truncate-and-reload); also seeds Robert's auth.users row
 tests/              pytest + FastAPI TestClient; DB tests skip without DATABASE_URL
 bruno/              every endpoint as a runnable request + its reference docs (see below)
@@ -36,7 +36,7 @@ the verified `AuthenticatedUser` (id from the `sub` claim). See `routers/me.py`.
 
 Ten tables in the `public` schema: `profiles`, `game_metadata`, `played_games`,
 `play_sessions`, `game_notes`, `wishlist_games`, `follows`, `igdb_tokens`, `rate_limits`,
-`produce_tastings`. The SQLAlchemy models in
+`produce_tastings`, and three in the `flip7` schema: `games`, `players`, `scores`. The SQLAlchemy models in
 `app/models/` are the source of truth for their columns — the notes here are the
 reasoning behind the shape, which the models themselves don't record.
 
@@ -54,6 +54,15 @@ reasoning behind the shape, which the models themselves don't record.
   keeps the two in step. `eaten_on` comes from the client because the server's "today"
   is UTC and the caller's is not. Slugs are the frontend catalog's and are not validated
   against it, which is why the service caps a user at `MAX_TASTINGS_PER_USER` rows.
+- **The Flip 7 tables have their own schema and belong to no account.** The schema is
+  grouping, not a security boundary: the API connects to both as one role, and Flip 7 still
+  charges its create limit to `public.rate_limits`. A game is keyed by the four-letter code
+  people join with, players hang off it and scores off them, all by cascade. Totals, the
+  current round and the winner are derived on read (`derive_game` in
+  `app/services/flip7.py`) and never stored, so fixing an old score fixes the rest. One row
+  per (player, round) means two phones saving different scores never overwrite each other,
+  which one JSON column would allow. Games idle for a week are deleted when the next one is
+  created.
 - **A shared catalog plus per-user link tables.** `game_metadata` holds the game (name,
   cover, genres, release date, the platforms it released on); `played_games` and
   `wishlist_games` hold only what differs between users (which console _they_ played it
@@ -237,7 +246,7 @@ NULL`) are skipped, and the game's **name** is never overwritten: IGDB's title
   that nothing ever queried, and whose value was a lie for every row predating the catalog
   normalization -- they all said the day that migration ran. `created_by_user_id` is the
   provenance that was actually wanted. Prefer no column to a decorative one.
-- **Alembic is scoped to the `public` schema.** The `auth` schema belongs to Supabase's
+- **Alembic is scoped to the `public` and `flip7` schemas.** The `auth` schema belongs to Supabase's
   GoTrue, and autogenerate would otherwise see those tables as undeclared and try to drop
   them. The `profiles → auth.users` FK is declared in a migration, but that table is never
   managed here.

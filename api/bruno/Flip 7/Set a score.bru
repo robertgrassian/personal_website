@@ -1,0 +1,36 @@
+meta {
+  name: Set a score
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}{{apiPrefix}}/flip7/games/{{flip7Code}}/players/{{flip7PlayerId}}/scores/{{flip7Round}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "points": 42
+  }
+}
+
+docs {
+  Enter or correct one player's score for one round. Send 0 for a bust. The round
+  is in the path, so this is idempotent and a double tap cannot count twice.
+
+  171 is the most a round can pay: 12 down to 6, doubled, plus every + card, plus
+  the 15 point Flip 7 bonus.
+
+  - 200 the game, with totals, order and winner worked out again
+  - 404 no such game or player
+  - 409 a round that has not been reached, or a new round in a finished game
+  - 422 points outside 0 to 171, or a round outside 1 to 100
+  - 429 more than 120 writes to this game in a minute
+  - 503 preview deploy
+}

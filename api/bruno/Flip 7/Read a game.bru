@@ -1,0 +1,29 @@
+meta {
+  name: Read a game
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}{{apiPrefix}}/flip7/games/{{flip7Code}}
+  body: none
+  auth: none
+}
+
+docs {
+  The whole scoreboard. Every open phone polls this, and every write below
+  answers with the same payload. The code is case-insensitive.
+
+  - `version` goes up with every write. Keep whichever response has the higher
+    one: a poll sent before a save can arrive after it.
+  - `round` is the first round someone still owes a score for.
+  - `waitingOn` is the ids of the players it needs.
+  - `winnerId` is set once a round is complete, someone has 200 or more, and
+    nobody ties them for the highest total. A tie plays another round.
+  - `players` is highest total first. In `scores`, index 0 is round 1, and null
+    means not entered, which is different from 0 (a bust).
+
+  - 200 the game
+  - 404 no such game, or it was idle for a week and is gone
+  - 422 the code is not four letters
+}

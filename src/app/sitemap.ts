@@ -32,5 +32,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `https://rgrassian.com${produceStatePath(s.code)}`,
       lastModified: new Date(),
     })),
+    {
+      url: "https://rgrassian.com/flip7",
+      lastModified: new Date(),
+    },
   ];
 }
