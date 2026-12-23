@@ -10,6 +10,8 @@ from app.schemas.users import CamelModel
 class Flip7PlayerRead(CamelModel):
     id: int
     name: str
+    # By finished rounds only, so it can trail `total`. Tied players share one.
+    place: int
     total: int
     # Index 0 is round 1. None is "not entered", which is not the same as a 0
     # (a bust). Every player's list has the same length: the last round scored.
@@ -24,7 +26,7 @@ class Flip7GameRead(CamelModel):
     # Ids of players whose score the current round still needs. Empty once won.
     waiting_on: list[int]
     winner_id: int | None
-    # Highest total first; ties in the order they joined.
+    # By place; ties in the order they joined.
     players: list[Flip7PlayerRead]
 
 

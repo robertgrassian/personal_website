@@ -4,7 +4,7 @@ import {
   displayOrder,
   isCode,
   normalizeCode,
-  placeOf,
+  scrollToReveal,
   waitingText,
   type Flip7Game,
   type Flip7Player,
@@ -13,6 +13,7 @@ import {
 const player = (id: number, name: string, total: number): Flip7Player => ({
   id,
   name,
+  place: 1,
   total,
   scores: [total],
 });
@@ -34,13 +35,6 @@ test("normalizeCode keeps four letters, uppercased", () => {
   assert.equal(isCode("bcd1"), false);
 });
 
-test("tied players share a place", () => {
-  assert.deepEqual(
-    PLAYERS.map((p) => placeOf(p, PLAYERS)),
-    [1, 2, 2]
-  );
-});
-
 test("displayOrder holds rows still while editing, with new players last", () => {
   assert.deepEqual(ids(displayOrder(PLAYERS, null)), [3, 1, 2]);
   assert.deepEqual(ids(displayOrder(PLAYERS, [1, 2])), [1, 2, 3]);
@@ -53,4 +47,14 @@ test("waitingText names a few players and counts many", () => {
   assert.equal(waitingText(game([1, 2, 3])), "Waiting on everyone");
   const many = [1, 2, 3, 4, 5].map((i) => player(i, `P${i}`, 0));
   assert.equal(waitingText(game([1, 2, 3, 4], many)), "Waiting on 4 players");
+});
+
+test("scrollToReveal centres a covered box and leaves a visible one alone", () => {
+  const band = { top: 64, bottom: 364 };
+  assert.equal(scrollToReveal({ top: 100, bottom: 200 }, band), 0);
+  // 100 tall in a 300 band: 100 of room above it, so its top should land at 164.
+  assert.equal(scrollToReveal({ top: 500, bottom: 600 }, band), 336);
+  assert.equal(scrollToReveal({ top: 0, bottom: 100 }, band), -164);
+  // Too tall to fit: its top goes to the top of the band.
+  assert.equal(scrollToReveal({ top: 300, bottom: 700 }, band), 236);
 });

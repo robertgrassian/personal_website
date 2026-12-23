@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { displayOrder, placeOf, waitingText, type Flip7Game } from "@/lib/flip7";
+import { displayOrder, waitingText, type Flip7Game } from "@/lib/flip7";
 import { AddPlayer } from "./AddPlayer";
 import { ScoreEditor } from "./ScoreEditor";
 import { ShareButton } from "./ShareButton";
@@ -53,6 +53,11 @@ export function Scoreboard({ code }: { code: string }) {
             <Link href="/flip7" className="mt-6 inline-block text-link hover:underline">
               Start another game
             </Link>
+          )}
+          {/* A keyboard covers the page without lengthening it, so the last player's editor would
+              have nowhere to scroll to. Touch only: a mouse means a real keyboard. */}
+          {game.players.some((p) => p.id === editing?.playerId) && (
+            <div aria-hidden className="hidden h-[60vh] pointer-coarse:block" />
           )}
         </>
       ) : (
@@ -106,9 +111,7 @@ function PlayerList({ game, editing, setEditing, run }: PlayerListProps) {
         return (
           <li key={player.id} className="py-3">
             <div className="flex items-center gap-3">
-              <span className="w-5 shrink-0 text-sm tabular-nums text-subtle">
-                {placeOf(player, game.players)}
-              </span>
+              <span className="w-5 shrink-0 text-sm tabular-nums text-subtle">{player.place}</span>
               <span
                 className={`min-w-0 flex-1 truncate text-lg ${
                   player.id === game.winnerId ? "font-semibold text-link" : ""
