@@ -25,7 +25,7 @@ export default function AppsPage() {
           <li key={app.href}>
             <Link
               href={app.href}
-              className="group block overflow-hidden rounded-lg border border-divider transition-colors duration-150 hover:border-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
+              className="group block h-full overflow-hidden rounded-lg border border-divider transition-colors duration-150 hover:border-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
             >
               <div className="h-40 border-b border-divider">{PREVIEWS[app.href]}</div>
               <div className="p-4">
