@@ -34,6 +34,13 @@ def upgrade() -> None:
             server_default=sa.func.now(),
             nullable=False,
         ),
+        sa.Column(
+            "write_window_start",
+            sa.DateTime(timezone=True),
+            server_default=sa.func.now(),
+            nullable=False,
+        ),
+        sa.Column("write_count", sa.Integer(), server_default="0", nullable=False),
         sa.PrimaryKeyConstraint("code", name="pk_games"),
         sa.CheckConstraint(
             "code ~ '^[BCDFGHJKLMNPQRSTVWXZ]{4}$'", name=op.f("ck_games_code_format")

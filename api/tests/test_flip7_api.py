@@ -244,6 +244,44 @@ def test_creating_is_limited_site_wide(client, code) -> None:
     assert "Retry-After" in refused.headers
 
 
+@requires_db
+def test_a_full_table_never_meets_the_write_limit(client, code) -> None:
+    """Twenty players join, score, and correct every score, all inside one window."""
+    players = [_add(client, code, f"P{i}") for i in range(flip7_service.MAX_PLAYERS)]
+    for points in (10, 20):
+        for player in players:
+            assert _score(client, code, player, 1, points).status_code == 200
+
+
+@requires_db
+def test_flooding_one_game_is_refused_and_leaves_others_alone(client, code) -> None:
+    alice = _add(client, code, "Alice")
+    # Refused requests are charged as well: round 9 has not been reached.
+    _sql("UPDATE flip7.games SET write_count = 0 WHERE code = :c", c=code)
+    for _ in range(flip7_service.WRITE_LIMIT_MAX):
+        assert _score(client, code, alice, 9, 1).status_code == 409
+    before = client.get(f"{BASE}/{code}")
+    assert before.status_code == 200  # reading still works
+
+    refused = _score(client, code, alice, 1, 50)
+    assert refused.status_code == 429
+    assert "Retry-After" in refused.headers
+    assert client.get(f"{BASE}/{code}").json() == before.json()
+
+    other = client.post(BASE).json()["code"]
+    try:
+        _add(client, other, "Bob")
+    finally:
+        _sql("DELETE FROM flip7.games WHERE code = :code", code=other)
+
+    # The window passing opens the game again.
+    _sql(
+        "UPDATE flip7.games SET write_window_start = now() - interval '61 seconds' WHERE code = :c",
+        c=code,
+    )
+    assert _score(client, code, alice, 1, 50).status_code == 200
+
+
 def test_every_write_is_refused_on_preview() -> None:
     app = create_app()
     app.dependency_overrides[get_settings] = lambda: Settings(app_env="preview")

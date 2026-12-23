@@ -4,8 +4,8 @@ There is no ``CurrentUser`` here on purpose. People join from their phones at th
 table, and the code is the credential: whoever has it can edit every score.
 
 The writes therefore take ``forbid_in_preview`` alone rather than WRITE_GUARDS,
-whose rate limit charges an account. See CREATE_LIMIT_MAX in the service for
-what is limited instead.
+whose rate limit charges an account. The service limits each game's writes and
+the site-wide number of new games instead.
 
 Every write answers with the whole game, so the phone that made it is up to date
 without a second request.

@@ -152,9 +152,10 @@ scores and nothing more sensitive.
 - **Ordering:** every write bumps the game's `version`, and the client ignores
   any response that is not newer than what it shows, so a slow poll cannot undo
   a save.
-- **Abuse:** the per-user write limit has no user to charge. Games, players and
-  rounds are capped instead, and creating games is limited site-wide
-  (`services/flip7.py`).
+- **Abuse:** the per-user write limit has no user to charge. Instead each
+  game has its own per-minute write limit, players and rounds are capped, and
+  creating games is limited site-wide (`services/flip7.py`). Reads are not
+  limited.
 
 ## Cross-cutting notes
 

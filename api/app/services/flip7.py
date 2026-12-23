@@ -24,14 +24,17 @@ MAX_PLAYERS = 20
 IDLE_GAME_LIFETIME = timedelta(days=7)
 
 # One budget for the whole site, because there is no account to charge and
-# keying on IP addresses would mean storing them. Creating is the only call that
-# can grow storage without bound (players and rounds are capped per game), so it
-# is the only one limited. The cost is that a script could use up the hour's
-# budget for everyone; games already running are unaffected.
+# keying on IP addresses would mean storing them. The cost is that a script could
+# use up the hour's budget for everyone; games already running are unaffected.
 _CREATE_LIMIT_KEY = uuid.UUID(int=0)
 _CREATE_LIMIT_BUCKET = "flip7_create"
 CREATE_LIMIT_MAX = 60
 _CREATE_LIMIT_WINDOW = timedelta(hours=1)
+
+# Per game, so flooding one game cannot lock out another. The busiest honest
+# minute is a full table entering a round and then correcting it: 40 writes.
+WRITE_LIMIT_MAX = 120
+_WRITE_LIMIT_WINDOW = timedelta(minutes=1)
 
 _CODE_ATTEMPTS = 10
 
@@ -131,7 +134,19 @@ def _load(db: Session, code: str, version: int) -> Flip7GameRead:
 
 
 def _open_for_write(db: Session, code: str) -> Flip7GameRead:
-    """Lock the game and return it as it stood. Its version is already the new one."""
+    """Charge the write, then lock the game and return it as it stood. Its version
+    is already the new one.
+
+    Charged and committed before any other work, so requests that end up refused
+    count too, and one that is over the limit costs a single statement."""
+    count = flip7_repo.charge_write(db, code, _WRITE_LIMIT_WINDOW)
+    if count is None:
+        raise GameNotFoundError(code)
+    if count > WRITE_LIMIT_MAX:
+        raise rate_limit.RateLimitedError(
+            "Too many changes to this game at once. Wait a minute and try again.",
+            int(_WRITE_LIMIT_WINDOW.total_seconds()),
+        )
     version = flip7_repo.touch_game(db, code)
     if version is None:
         raise GameNotFoundError(code)

@@ -57,6 +57,12 @@ class Flip7Game(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), index=True
     )
+    # Fixed-window write counter. Kept here rather than in rate_limits so that it
+    # is deleted with the game.
+    write_window_start: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    write_count: Mapped[int] = mapped_column(Integer, server_default="0")
 
     __table_args__ = (CheckConstraint(CODE_CHECK_SQL, name="code_format"), {"schema": SCHEMA})
 

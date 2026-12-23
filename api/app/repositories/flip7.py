@@ -1,13 +1,14 @@
 """All SQL for Flip 7 scoreboards.
 
-Unlike the other repositories, the write functions do NOT commit. Each write in
+Unlike the other repositories, the write functions do NOT commit (except
+``charge_write``, which has to survive a refusal). Each write in
 the service is several statements under the lock ``touch_game`` takes, so the
 service commits once at the end and a refusal part way through leaves nothing.
 """
 
 from datetime import timedelta
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import case, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -32,6 +33,24 @@ def delete_idle_games(db: Session, idle_for: timedelta) -> None:
 
 def get_version(db: Session, code: str) -> int | None:
     return db.execute(select(Flip7Game.version).where(Flip7Game.code == code)).scalar_one_or_none()
+
+
+def charge_write(db: Session, code: str, window: timedelta) -> int | None:
+    """Count one write against the game's fixed window and return the new count,
+    or None when there is no such game. Same single-statement shape, and the same
+    reasons for it, as ``increment_rate_limit``."""
+    expired = Flip7Game.write_window_start < func.now() - window
+    count = db.execute(
+        update(Flip7Game)
+        .where(Flip7Game.code == code)
+        .values(
+            write_window_start=case((expired, func.now()), else_=Flip7Game.write_window_start),
+            write_count=case((expired, 1), else_=Flip7Game.write_count + 1),
+        )
+        .returning(Flip7Game.write_count)
+    ).scalar_one_or_none()
+    db.commit()
+    return count
 
 
 def touch_game(db: Session, code: str) -> int | None:
