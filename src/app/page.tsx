@@ -25,9 +25,9 @@ const sections = [
     description: "Every game I've ever played",
   },
   {
-    href: "/produce",
-    title: "Produce Tracker",
-    description: "What's growing near you this month",
+    href: "/apps",
+    title: "Other Apps",
+    description: "Smaller things I've built",
   },
 ];
 

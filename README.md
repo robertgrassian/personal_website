@@ -13,10 +13,11 @@ FastAPI service over Postgres behind it.
 - **About** — Bio, photos, and social links
 - **Resume** — Work experience (Harness, Split Software, Cisco), education (UC Berkeley), and skills
 - **Game Library** — See below
+- **Other Apps**: A page of preview cards linking to the smaller apps below (`/apps`)
 - **In Season** — What fruit, vegetables and herbs are in season in your state this month, from a hand-curated dataset (`/produce`)
 - **Flip 7 scoreboard**: A shared, no-sign-in scoreboard for the card game. Start a game at `/flip7`, and everyone joins it at `/flip7/{code}`
 
-A sticky site-wide nav links all sections. The homepage is nav-free: it has its
+A sticky site-wide nav links the main sections, with the smaller apps grouped under Other Apps. The homepage is nav-free: it has its
 own tile navigation.
 
 ## The Game Library

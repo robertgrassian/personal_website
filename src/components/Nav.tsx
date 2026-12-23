@@ -4,6 +4,7 @@
 // It re-renders this component whenever the route changes, keeping the active link in sync.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { OTHER_APPS } from "../lib/apps";
 import { caveat } from "../lib/fonts";
 
 // `activePaths` exists because the link target and the page you end up on are
@@ -16,13 +17,18 @@ import { caveat } from "../lib/fonts";
 // startsWith, so /video-games also catches /video-games/u/{username} and
 // /video-games/start. A third entry for /u/ was needed while those pages lived
 // at the top level.
-// `shortLabel` replaces the label on phones narrower than 380px, where the full row of four
+// `shortLabel` replaces the label on phones narrower than 340px, where the full row of four
 // does not fit.
 const links: { href: string; label: string; shortLabel?: string; activePaths?: string[] }[] = [
   { href: "/about", label: "About" },
   { href: "/resume", label: "Resume" },
   { href: "/library", label: "Game Library", activePaths: ["/library", "/video-games"] },
-  { href: "/produce", label: "Produce Tracker", shortLabel: "Produce" },
+  {
+    href: "/apps",
+    label: "Other Apps",
+    shortLabel: "Apps",
+    activePaths: ["/apps", ...OTHER_APPS.map((a) => a.href)],
+  },
 ];
 
 export function Nav() {
@@ -39,7 +45,7 @@ export function Nav() {
       {/* Everything scales down only below `sm`, from when the auth control
           still lived here and pushed the row past a phone's width. Kept after
           it moved into the library: the smaller phone type reads fine and
-          leaves room for the fourth link, Produce Tracker. The bar's height is fixed by
+          leaves room for the fourth link, Other Apps. The bar's height is fixed by
           --nav-height, so type size changes nothing for GameShelves/StatsPanel,
           which offset their sticky position by --nav-offset: that height plus
           the safe-area padding above it. */}
@@ -72,8 +78,8 @@ export function Nav() {
               >
                 {shortLabel ? (
                   <>
-                    <span className="min-[380px]:hidden">{shortLabel}</span>
-                    <span className="hidden min-[380px]:inline">{label}</span>
+                    <span className="min-[340px]:hidden">{shortLabel}</span>
+                    <span className="hidden min-[340px]:inline">{label}</span>
                   </>
                 ) : (
                   label

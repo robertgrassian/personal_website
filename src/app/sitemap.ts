@@ -24,6 +24,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: new Date(),
     },
     {
+      url: "https://rgrassian.com/apps",
+      lastModified: new Date(),
+    },
+    {
       url: "https://rgrassian.com/produce",
       lastModified: new Date(),
     },
