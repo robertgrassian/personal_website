@@ -20,7 +20,8 @@ docs {
   - `waitingOn` is the ids of the players it needs.
   - `winnerId` is set once a round is complete, someone has 200 or more, and
     nobody ties them for the highest total. A tie plays another round.
-  - `players` is highest total first. In `scores`, index 0 is round 1, and null
+  - `players` is ordered by `place`, which counts finished rounds only: it does
+    not move while a round is being entered, though `total` does. In `scores`, index 0 is round 1, and null
     means not entered, which is different from 0 (a bust).
 
   - 200 the game

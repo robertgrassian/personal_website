@@ -5,6 +5,9 @@
 export type Flip7Player = {
   id: number;
   name: string;
+  // By finished rounds only, so rows do not move while a round is being entered. Tied players
+  // share a place: 1, 2, 2, 4.
+  place: number;
   total: number;
   // Index 0 is round 1. null is "not entered", which is different from 0 (a bust).
   scores: (number | null)[];
@@ -16,7 +19,7 @@ export type Flip7Game = {
   round: number;
   waitingOn: number[];
   winnerId: number | null;
-  // Highest total first.
+  // In order of place.
   players: Flip7Player[];
 };
 
@@ -40,13 +43,8 @@ export function gamePath(code: string): string {
   return `/flip7/${code}`;
 }
 
-/** Tied players share a place: 1, 2, 2, 4. */
-export function placeOf(player: Flip7Player, players: Flip7Player[]): number {
-  return 1 + players.filter((p) => p.total > player.total).length;
-}
-
 /** The leaderboard, except that while someone is typing a score the rows stay in the order they
- *  were in when the editor opened. Another phone's save would otherwise move the open row, and a
+ *  were in when the editor opened. Another phone finishing the round would otherwise move the open row, and a
  *  moved DOM node loses focus, which closes the keyboard. */
 export function displayOrder(players: Flip7Player[], held: number[] | null): Flip7Player[] {
   if (held === null) return players;

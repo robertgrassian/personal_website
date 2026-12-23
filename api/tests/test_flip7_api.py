@@ -47,6 +47,29 @@ def test_leader_first_with_running_totals() -> None:
     assert game.round == 3
 
 
+def _order(game) -> list[tuple[int, int, int]]:
+    return [(p.id, p.place, p.total) for p in game.players]
+
+
+def test_order_holds_until_the_round_is_complete() -> None:
+    first = {ALICE: 50, BOB: 40}
+    # Bob's total passes Alice's at once, but he only moves up when she has scored.
+    assert _order(derive([first, {BOB: 60}])) == [(ALICE, 1, 50), (BOB, 2, 100)]
+    assert _order(derive([first, {BOB: 60, ALICE: 0}])) == [(BOB, 1, 100), (ALICE, 2, 50)]
+    # In round 1 nobody has a place yet, so the order is who joined first.
+    assert _order(derive([{BOB: 60}])) == [(ALICE, 1, 0), (BOB, 1, 60)]
+
+
+def test_correcting_a_finished_round_reorders_at_once() -> None:
+    assert _order(derive([{ALICE: 50, BOB: 90}, {ALICE: 5}]))[0] == (BOB, 1, 90)
+    assert _order(derive([{ALICE: 50, BOB: 9}, {ALICE: 5}]))[0] == (ALICE, 1, 55)
+
+
+def test_clearing_an_old_score_keeps_the_order_of_later_rounds() -> None:
+    game = derive([{ALICE: 10}, {ALICE: 10, BOB: 90}])
+    assert _order(game) == [(BOB, 1, 90), (ALICE, 2, 20)]
+
+
 def test_round_waits_for_everyone_and_a_bust_counts_as_scored() -> None:
     game = derive([{ALICE: 0}])
     assert (game.round, game.waiting_on) == (1, [BOB])

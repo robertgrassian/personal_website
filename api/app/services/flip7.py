@@ -98,20 +98,32 @@ def derive_game(
     while players and not missing(current):
         current += 1
 
+    # Order and place ignore a round still being entered, so rows hold still while
+    # people add scores and move once, when the round is complete. Totals do not
+    # wait. Only the LAST round is ever held back: clearing an old score reopens
+    # its round but must not throw away the order from every round since.
+    settled = last_scored - 1 if missing(last_scored) else last_scored
+    standing = {
+        player_id: sum(points for r, points in rounds.items() if r <= settled)
+        for player_id, rounds in by_player.items()
+    }
+
     reads = [
         Flip7PlayerRead(
             id=player_id,
             name=name,
+            place=1 + sum(other > standing[player_id] for other in standing.values()),
             total=sum(by_player[player_id].values()),
             scores=[by_player[player_id].get(r) for r in range(1, last_scored + 1)],
         )
         for player_id, name, _ in players
     ]
     # sorted() is stable, so tied players keep the order they joined in.
-    reads = sorted(reads, key=lambda p: -p.total)
+    reads = sorted(reads, key=lambda p: p.place)
 
     # A win is only decided between rounds, once everyone has scored the last
     # one. Two players level at the top play on.
+    # By then every round has settled, so the order below is the order by total.
     round_complete = last_scored < current
     clear_leader = reads and (len(reads) == 1 or reads[1].total < reads[0].total)
     won = round_complete and clear_leader and reads[0].total >= WINNING_SCORE

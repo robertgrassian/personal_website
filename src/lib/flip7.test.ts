@@ -4,7 +4,6 @@ import {
   displayOrder,
   isCode,
   normalizeCode,
-  placeOf,
   waitingText,
   type Flip7Game,
   type Flip7Player,
@@ -13,6 +12,7 @@ import {
 const player = (id: number, name: string, total: number): Flip7Player => ({
   id,
   name,
+  place: 1,
   total,
   scores: [total],
 });
@@ -32,13 +32,6 @@ test("normalizeCode keeps four letters, uppercased", () => {
   assert.equal(isCode("bcdf"), true);
   assert.equal(isCode("bcd"), false);
   assert.equal(isCode("bcd1"), false);
-});
-
-test("tied players share a place", () => {
-  assert.deepEqual(
-    PLAYERS.map((p) => placeOf(p, PLAYERS)),
-    [1, 2, 2]
-  );
 });
 
 test("displayOrder holds rows still while editing, with new players last", () => {
