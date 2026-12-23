@@ -110,7 +110,7 @@ def code(client: TestClient):
     try:
         yield code
     finally:
-        _sql("DELETE FROM flip7_games WHERE code = :code", code=code)
+        _sql("DELETE FROM flip7.games WHERE code = :code", code=code)
         _reset_create_budget()
 
 
@@ -203,7 +203,7 @@ def test_a_player_of_another_game_is_404(client, code) -> None:
         assert _score(client, code, stranger, 1, 5).status_code == 404
         assert client.delete(f"{BASE}/{code}/players/{stranger}").status_code == 404
     finally:
-        _sql("DELETE FROM flip7_games WHERE code = :code", code=other)
+        _sql("DELETE FROM flip7.games WHERE code = :code", code=other)
 
 
 @requires_db
@@ -223,14 +223,14 @@ def test_unknown_or_malformed_code(client, code) -> None:
 
 @requires_db
 def test_creating_clears_out_idle_games(client, code) -> None:
-    _sql("UPDATE flip7_games SET updated_at = now() - interval '8 days' WHERE code = :c", c=code)
+    _sql("UPDATE flip7.games SET updated_at = now() - interval '8 days' WHERE code = :c", c=code)
     fresh = client.post(BASE).json()["code"]
     try:
         assert client.get(f"{BASE}/{fresh}").status_code == 200
         if fresh != code:
             assert client.get(f"{BASE}/{code}").status_code == 404
     finally:
-        _sql("DELETE FROM flip7_games WHERE code = :code", code=fresh)
+        _sql("DELETE FROM flip7.games WHERE code = :code", code=fresh)
 
 
 @requires_db

@@ -25,6 +25,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
 
+# Its own Postgres schema, apart from the game library's tables in public. This is
+# grouping, not a security boundary: the API connects to both as one role.
+SCHEMA = "flip7"
+
 # No vowels, so a random code cannot spell a word, and no Y for the same reason.
 # That also drops I and O, the letters misread as 1 and 0. 20^4 = 160,000 codes.
 CODE_ALPHABET = "BCDFGHJKLMNPQRSTVWXZ"
@@ -43,7 +47,7 @@ POINTS_CHECK_SQL = f"points BETWEEN 0 AND {MAX_ROUND_SCORE}"
 
 
 class Flip7Game(Base):
-    __tablename__ = "flip7_games"
+    __tablename__ = "games"
 
     code: Mapped[str] = mapped_column(Text, primary_key=True)
     # Bumped by every write. A phone polls while it also saves, so responses can
@@ -54,28 +58,28 @@ class Flip7Game(Base):
         DateTime(timezone=True), server_default=func.now(), index=True
     )
 
-    __table_args__ = (CheckConstraint(CODE_CHECK_SQL, name="code_format"),)
+    __table_args__ = (CheckConstraint(CODE_CHECK_SQL, name="code_format"), {"schema": SCHEMA})
 
 
 class Flip7Player(Base):
-    __tablename__ = "flip7_players"
+    __tablename__ = "players"
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
     game_code: Mapped[str] = mapped_column(
-        ForeignKey("flip7_games.code", ondelete="CASCADE"), index=True
+        ForeignKey(f"{SCHEMA}.games.code", ondelete="CASCADE"), index=True
     )
     name: Mapped[str] = mapped_column(Text)
     # The round in progress when they joined. Earlier rounds do not wait for them.
     first_round: Mapped[int] = mapped_column(SmallInteger)
 
-    __table_args__ = (CheckConstraint(NAME_CHECK_SQL, name="name_length"),)
+    __table_args__ = (CheckConstraint(NAME_CHECK_SQL, name="name_length"), {"schema": SCHEMA})
 
 
 class Flip7Score(Base):
-    __tablename__ = "flip7_scores"
+    __tablename__ = "scores"
 
     player_id: Mapped[int] = mapped_column(
-        ForeignKey("flip7_players.id", ondelete="CASCADE"), primary_key=True
+        ForeignKey(f"{SCHEMA}.players.id", ondelete="CASCADE"), primary_key=True
     )
     round: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
     points: Mapped[int] = mapped_column(SmallInteger)
@@ -83,4 +87,5 @@ class Flip7Score(Base):
     __table_args__ = (
         CheckConstraint(ROUND_CHECK_SQL, name="round_range"),
         CheckConstraint(POINTS_CHECK_SQL, name="points_range"),
+        {"schema": SCHEMA},
     )
