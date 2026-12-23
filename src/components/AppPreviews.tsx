@@ -2,7 +2,7 @@ import { Drawing } from "@/components/produce/Drawing";
 import "@/app/produce/produce.css";
 
 // Decorative stand-ins for each app, drawn in that app's own palette. Both are aria-hidden: the
-// card's title and description already say everything a screen reader needs.
+// card's title already names the app for a screen reader.
 
 const DRAWN = ["strawberry", "carrot", "tomato"];
 
