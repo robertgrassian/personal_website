@@ -1,0 +1,20 @@
+meta {
+  name: Clear a score
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}{{apiPrefix}}/flip7/games/{{flip7Code}}/players/{{flip7PlayerId}}/scores/{{flip7Round}}
+  body: none
+  auth: none
+}
+
+docs {
+  Un-enters a score, for one put against the wrong player. The game goes back to
+  waiting on that round. Clearing a score that was never entered is not an error.
+
+  - 200 the game
+  - 404 no such game or player
+  - 503 preview deploy
+}

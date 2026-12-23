@@ -133,6 +133,29 @@ These endpoints take the authenticated account and nothing else. A visitor with
 no game-library profile can use them, which is the one place `/me/*` does not
 imply a profile.
 
+## Shared, unauthenticated state (the Flip 7 scoreboard)
+
+A fourth flow, and the only writes on the site that need no account. A game is a
+row keyed by a random four-letter code, and **the code is the credential**:
+anyone who has it can read and edit that game. That is fit for a card game's
+scores and nothing more sensitive.
+
+- **Read:** `useFlip7Game` polls `GET /api/library/flip7/games/{code}` from the
+  browser every three seconds, pausing while the tab is hidden. Polling rather
+  than a socket because the API is a serverless function and cannot hold a
+  connection open; Supabase Realtime would put the browser in contact with the
+  database, which nothing else here does.
+- **Write:** the browser calls the API directly, with **no Server Action**. An
+  action exists to exchange the session cookie for a JWT and to call
+  `revalidateTag`, and there is neither a session nor a cache here. Each write
+  answers with the whole game.
+- **Ordering:** every write bumps the game's `version`, and the client ignores
+  any response that is not newer than what it shows, so a slow poll cannot undo
+  a save.
+- **Abuse:** the per-user write limit has no user to charge. Games, players and
+  rounds are capped instead, and creating games is limited site-wide
+  (`services/flip7.py`).
+
 ## Cross-cutting notes
 
 - **Play state is derived, never stored.** An open `play_sessions` row (NULL

@@ -1,0 +1,94 @@
+"""All SQL for Flip 7 scoreboards.
+
+Unlike the other repositories, the write functions do NOT commit. Each write in
+the service is several statements under the lock ``touch_game`` takes, so the
+service commits once at the end and a refusal part way through leaves nothing.
+"""
+
+from datetime import timedelta
+
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.orm import Session
+
+from app.models import Flip7Game, Flip7Player, Flip7Score
+
+
+def insert_game(db: Session, code: str) -> bool:
+    """False when the code is already in use, so the caller can draw another."""
+    stmt = (
+        pg_insert(Flip7Game)
+        .values(code=code)
+        .on_conflict_do_nothing(index_elements=[Flip7Game.code])
+        .returning(Flip7Game.code)
+    )
+    return db.execute(stmt).scalar_one_or_none() is not None
+
+
+def delete_idle_games(db: Session, idle_for: timedelta) -> None:
+    """Players and scores go with the game, by cascade."""
+    db.execute(delete(Flip7Game).where(Flip7Game.updated_at < func.now() - idle_for))
+
+
+def get_version(db: Session, code: str) -> int | None:
+    return db.execute(select(Flip7Game.version).where(Flip7Game.code == code)).scalar_one_or_none()
+
+
+def touch_game(db: Session, code: str) -> int | None:
+    """Bump the version and return it, or None when there is no such game.
+
+    The UPDATE also holds the row lock until commit, so writes to one game run
+    one at a time and the checks made after it cannot go stale.
+    """
+    return db.execute(
+        update(Flip7Game)
+        .where(Flip7Game.code == code)
+        .values(version=Flip7Game.version + 1, updated_at=func.now())
+        .returning(Flip7Game.version)
+    ).scalar_one_or_none()
+
+
+def list_players(db: Session, code: str) -> list[tuple[int, str, int]]:
+    """(id, name, first_round), in the order they joined."""
+    rows = db.execute(
+        select(Flip7Player.id, Flip7Player.name, Flip7Player.first_round)
+        .where(Flip7Player.game_code == code)
+        .order_by(Flip7Player.id)
+    )
+    return [(row.id, row.name, row.first_round) for row in rows]
+
+
+def list_scores(db: Session, code: str) -> list[tuple[int, int, int]]:
+    """(player_id, round, points) for every score in the game."""
+    rows = db.execute(
+        select(Flip7Score.player_id, Flip7Score.round, Flip7Score.points)
+        .join(Flip7Player, Flip7Player.id == Flip7Score.player_id)
+        .where(Flip7Player.game_code == code)
+    )
+    return [(row.player_id, row.round, row.points) for row in rows]
+
+
+def insert_player(db: Session, code: str, name: str, first_round: int) -> None:
+    db.execute(pg_insert(Flip7Player).values(game_code=code, name=name, first_round=first_round))
+
+
+def delete_player(db: Session, player_id: int) -> None:
+    db.execute(delete(Flip7Player).where(Flip7Player.id == player_id))
+
+
+def upsert_score(db: Session, player_id: int, round_number: int, points: int) -> None:
+    db.execute(
+        pg_insert(Flip7Score)
+        .values(player_id=player_id, round=round_number, points=points)
+        .on_conflict_do_update(
+            index_elements=[Flip7Score.player_id, Flip7Score.round], set_={"points": points}
+        )
+    )
+
+
+def delete_score(db: Session, player_id: int, round_number: int) -> None:
+    db.execute(
+        delete(Flip7Score).where(
+            Flip7Score.player_id == player_id, Flip7Score.round == round_number
+        )
+    )

@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 // Last substantive change to this policy. Bump when the content changes.
-const LAST_UPDATED = "November 13, 2026";
+const LAST_UPDATED = "December 23, 2026";
 
 // Inline prose-link styling: muted by default, accent + underline on hover.
 // Consistent with the link treatment elsewhere on the site, and theme-aware
@@ -55,6 +55,11 @@ export default function PrivacyPolicy() {
               <span className="text-foreground">Approximate location, on the produce page.</span> To
               pick which state&apos;s produce to show, the page reads the approximate location your
               request comes from. It is used for that one redirect and never stored.
+            </li>
+            <li>
+              <span className="text-foreground">Names and scores, on the Flip 7 scoreboard.</span>{" "}
+              This needs no account. Anyone with a game&apos;s four-letter code can see and change
+              the player names and scores entered in it.
             </li>
           </ul>
         </section>
@@ -123,6 +128,10 @@ export default function PrivacyPolicy() {
             data, meaning games, play sessions, wishlist, and follows, along with your produce list.
             It cannot be undone or restored through the site. If you would rather not do it
             yourself, email me at the address below.
+          </p>
+          <p className="mt-3">
+            Flip 7 games are not tied to an account. A game becomes due for deletion after a week
+            without a change, and is removed the next time anyone starts a new one.
           </p>
         </section>
 

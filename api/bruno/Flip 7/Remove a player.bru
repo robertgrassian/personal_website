@@ -1,0 +1,19 @@
+meta {
+  name: Remove a player
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}{{apiPrefix}}/flip7/games/{{flip7Code}}/players/{{flip7PlayerId}}
+  body: none
+  auth: none
+}
+
+docs {
+  Removes a player and all of their scores.
+
+  - 200 the game
+  - 404 no such game or player
+  - 503 preview deploy
+}

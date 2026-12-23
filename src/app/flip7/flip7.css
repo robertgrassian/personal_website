@@ -1,0 +1,20 @@
+/* The scoreboard uses the site's own tokens, but Button reads --shelf-* ones that only
+   .shelf-theme defines. Same mapping as account.css, for the ones used here. */
+.flip7 {
+  --shelf-text: var(--foreground);
+  --shelf-text-muted: var(--muted);
+  --shelf-border: var(--subtle);
+  --shelf-input: color-mix(in srgb, var(--foreground) 5%, var(--background));
+  --shelf-danger: #dc2626;
+  --shelf-danger-text: var(--shelf-danger);
+  --shelf-danger-border: var(--shelf-danger);
+  --shelf-danger-surface: transparent;
+  --shelf-danger-tint: rgba(220, 38, 38, 0.14);
+}
+
+@media (prefers-color-scheme: dark) {
+  .flip7 {
+    --shelf-danger: #f87171;
+    --shelf-danger-tint: rgba(248, 113, 113, 0.16);
+  }
+}

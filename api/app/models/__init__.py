@@ -6,6 +6,7 @@ env.py relies on that for autogenerate, so new models must be imported here.
 """
 
 from app.models.base import Base
+from app.models.flip7 import Flip7Game, Flip7Player, Flip7Score
 from app.models.follow import Follow
 from app.models.game import PlayedGame, PlaySession
 from app.models.game_metadata import GameMetadata
@@ -17,6 +18,9 @@ from app.models.wishlist_game import WishlistGame
 
 __all__ = [
     "Base",
+    "Flip7Game",
+    "Flip7Player",
+    "Flip7Score",
     "Follow",
     "GameMetadata",
     "GameNote",

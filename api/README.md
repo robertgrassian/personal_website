@@ -34,9 +34,9 @@ the verified `AuthenticatedUser` (id from the `sub` claim). See `routers/me.py`.
 
 ## Data model
 
-Ten tables in the `public` schema: `profiles`, `game_metadata`, `played_games`,
+Thirteen tables in the `public` schema: `profiles`, `game_metadata`, `played_games`,
 `play_sessions`, `game_notes`, `wishlist_games`, `follows`, `igdb_tokens`, `rate_limits`,
-`produce_tastings`. The SQLAlchemy models in
+`produce_tastings`, `flip7_games`, `flip7_players`, `flip7_scores`. The SQLAlchemy models in
 `app/models/` are the source of truth for their columns — the notes here are the
 reasoning behind the shape, which the models themselves don't record.
 
@@ -54,6 +54,13 @@ reasoning behind the shape, which the models themselves don't record.
   keeps the two in step. `eaten_on` comes from the client because the server's "today"
   is UTC and the caller's is not. Slugs are the frontend catalog's and are not validated
   against it, which is why the service caps a user at `MAX_TASTINGS_PER_USER` rows.
+- **The `flip7_*` tables belong to no account.** A game is keyed by the four-letter code
+  people join with, players hang off it and scores off them, all by cascade. Totals, the
+  current round and the winner are derived on read (`derive_game` in
+  `app/services/flip7.py`) and never stored, so fixing an old score fixes the rest. One row
+  per (player, round) means two phones saving different scores never overwrite each other,
+  which one JSON column would allow. Games idle for a week are deleted when the next one is
+  created.
 - **A shared catalog plus per-user link tables.** `game_metadata` holds the game (name,
   cover, genres, release date, the platforms it released on); `played_games` and
   `wishlist_games` hold only what differs between users (which console _they_ played it
