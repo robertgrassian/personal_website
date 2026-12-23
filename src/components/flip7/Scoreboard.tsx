@@ -54,6 +54,11 @@ export function Scoreboard({ code }: { code: string }) {
               Start another game
             </Link>
           )}
+          {/* A keyboard covers the page without lengthening it, so the last player's editor would
+              have nowhere to scroll to. Touch only: a mouse means a real keyboard. */}
+          {game.players.some((p) => p.id === editing?.playerId) && (
+            <div aria-hidden className="hidden h-[60vh] pointer-coarse:block" />
+          )}
         </>
       ) : (
         !offline && <p className="mt-6 text-muted">Loading…</p>

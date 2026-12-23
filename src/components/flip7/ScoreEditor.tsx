@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { MAX_ROUND_SCORE, type Flip7Player } from "@/lib/flip7";
 import { clearScore, removePlayer, setScore, type Flip7Result } from "@/lib/flip7Api";
 import { fieldClass } from "./styles";
+import { useRevealAboveKeyboard } from "./useRevealAboveKeyboard";
 
 type Props = {
   code: string;
@@ -22,6 +23,9 @@ export function ScoreEditor({ code, player, round, run, onClose }: Props) {
   const [saving, setSaving] = useState(false);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const formRef = useRef<HTMLFormElement>(null);
+  useRevealAboveKeyboard(formRef);
 
   async function send(write: Promise<Flip7Result>) {
     setSaving(true);
@@ -49,6 +53,7 @@ export function ScoreEditor({ code, player, round, run, onClose }: Props) {
   const inputId = `flip7-score-${player.id}`;
   return (
     <form
+      ref={formRef}
       onSubmit={submit}
       onKeyDown={(e) => e.key === "Escape" && onClose()}
       className="mt-3 rounded-md bg-shelf-input p-3"

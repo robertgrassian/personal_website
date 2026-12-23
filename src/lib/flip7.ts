@@ -64,3 +64,13 @@ export function waitingText(game: Flip7Game): string {
   if (names.length === 1) return `Waiting on ${names[0]}`;
   return `Waiting on ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
+
+type Span = { top: number; bottom: number };
+
+/** How far to scroll to centre `box` in the visible `band`. 0 when it is already all in view. A
+ *  box taller than the band is lined up by its top, where the field is. */
+export function scrollToReveal(box: Span, band: Span): number {
+  if (box.top >= band.top && box.bottom <= band.bottom) return 0;
+  const slack = band.bottom - band.top - (box.bottom - box.top);
+  return Math.round(box.top - band.top - Math.max(0, slack / 2));
+}
