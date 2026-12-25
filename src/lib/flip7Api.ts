@@ -51,3 +51,5 @@ export const setScore = (code: string, playerId: number, round: number, points: 
   call(`${playerPath(code, playerId)}/scores/${round}`, "PUT", { points });
 export const clearScore = (code: string, playerId: number, round: number) =>
   call(`${playerPath(code, playerId)}/scores/${round}`, "DELETE");
+export const bustRest = (code: string, round: number) =>
+  call(`/${code}/rounds/${round}/bust-rest`, "POST");

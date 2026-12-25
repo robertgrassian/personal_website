@@ -1,0 +1,24 @@
+meta {
+  name: Bust the rest
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}{{apiPrefix}}/flip7/games/{{flip7Code}}/rounds/{{flip7Round}}/bust-rest
+  body: none
+  auth: none
+}
+
+docs {
+  Scores 0 for every player the round is still waiting on, and leaves scores already
+  entered alone. A round that is already finished is left as it is, so a double tap
+  cannot bust the next one.
+
+  - 200 the game
+  - 404 no such game
+  - 409 a round that has not been reached
+  - 422 a round outside 1 to 100
+  - 429 more than 120 writes to this game in a minute
+  - 503 preview deploy
+}

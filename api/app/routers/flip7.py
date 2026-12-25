@@ -67,6 +67,12 @@ def set_score(
     return flip7_service.set_score(db, code, player_id, round, payload.points)
 
 
+@router.post("/{code}/rounds/{round}/bust-rest", dependencies=_WRITE)
+def bust_rest(db: DbSession, code: CodeParam, round: RoundParam) -> Flip7GameRead:
+    """Score 0 for everyone without a score this round. 409 for a round not reached yet."""
+    return flip7_service.bust_rest(db, code, round)
+
+
 @router.delete("/{code}/players/{player_id}/scores/{round}", dependencies=_WRITE)
 def clear_score(
     db: DbSession, code: CodeParam, player_id: PlayerParam, round: RoundParam

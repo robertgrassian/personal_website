@@ -171,6 +171,34 @@ def test_play_a_game_through(client, code) -> None:
 
 
 @requires_db
+def test_bust_rest_fills_only_the_gaps_and_only_once(client, code) -> None:
+    alice, bob, cat = (_add(client, code, name) for name in ("Alice", "Bob", "Cat"))
+    _score(client, code, bob, 1, 40)
+
+    body = client.post(f"{BASE}/{code}/rounds/1/bust-rest").json()
+    assert {p["id"]: p["scores"] for p in body["players"]} == {alice: [0], bob: [40], cat: [0]}
+    assert (body["round"], body["waitingOn"]) == (2, [alice, bob, cat])
+
+    # A double tap must not bust everyone in round 2 as well.
+    again = client.post(f"{BASE}/{code}/rounds/1/bust-rest")
+    assert again.status_code == 200
+    assert again.json()["players"] == body["players"]
+    assert client.post(f"{BASE}/{code}/rounds/3/bust-rest").status_code == 409
+
+
+@requires_db
+def test_bust_rest_can_finish_the_game_but_not_play_on(client, code) -> None:
+    alice = _add(client, code, "Alice")
+    _add(client, code, "Bob")
+    for round_number in (1, 2):
+        _score(client, code, alice, round_number, 100)
+        body = client.post(f"{BASE}/{code}/rounds/{round_number}/bust-rest").json()
+    assert body["winnerId"] == alice
+    after = client.post(f"{BASE}/{code}/rounds/{body['round']}/bust-rest").json()
+    assert after["players"] == body["players"]
+
+
+@requires_db
 def test_a_repeated_save_does_not_count_twice(client, code) -> None:
     alice = _add(client, code, "Alice")
     _add(client, code, "Bob")
@@ -315,5 +343,6 @@ def test_every_write_is_refused_on_preview() -> None:
         client.delete(f"{BASE}/BCDF/players/1"),
         client.put(f"{BASE}/BCDF/players/1/scores/1", json={"points": 1}),
         client.delete(f"{BASE}/BCDF/players/1/scores/1"),
+        client.post(f"{BASE}/BCDF/rounds/1/bust-rest"),
     ]
-    assert [w.status_code for w in writes] == [503] * 5
+    assert [w.status_code for w in writes] == [503] * 6

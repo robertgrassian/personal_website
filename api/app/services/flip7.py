@@ -247,6 +247,20 @@ def set_score(
     return _finish_write(db, game)
 
 
+def bust_rest(db: Session, code: str, round_number: int) -> Flip7GameRead:
+    """Score 0 for everyone the round is still waiting on. Never overwrites a score.
+
+    The caller names the round so that a double tap, or a second phone, finds it
+    already finished and changes nothing instead of busting the next round."""
+    game = _open_for_write(db, code.upper())
+    if round_number > game.round:
+        raise GameConflictError(f"Round {game.round} isn't finished yet.")
+    if round_number == game.round:
+        for player_id in game.waiting_on:
+            flip7_repo.upsert_score(db, player_id, round_number, 0)
+    return _finish_write(db, game)
+
+
 def clear_score(db: Session, code: str, player_id: int, round_number: int) -> Flip7GameRead:
     game = _open_for_write(db, code.upper())
     _require_player(game, player_id)
