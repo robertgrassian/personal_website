@@ -8,7 +8,7 @@ service commits once at the end and a refusal part way through leaves nothing.
 
 from datetime import timedelta
 
-from sqlalchemy import case, delete, func, select, update
+from sqlalchemy import case, delete, func, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -31,8 +31,12 @@ def delete_idle_games(db: Session, idle_for: timedelta) -> None:
     db.execute(delete(Flip7Game).where(Flip7Game.updated_at < func.now() - idle_for))
 
 
-def get_version(db: Session, code: str) -> int | None:
-    return db.execute(select(Flip7Game.version).where(Flip7Game.code == code)).scalar_one_or_none()
+def get_versions(db: Session, code: str) -> tuple[int, int | None] | None:
+    """(version, restarted_version), or None when there is no such game."""
+    row = db.execute(
+        select(Flip7Game.version, Flip7Game.restarted_version).where(Flip7Game.code == code)
+    ).one_or_none()
+    return None if row is None else (row.version, row.restarted_version)
 
 
 def charge_write(db: Session, code: str, window: timedelta) -> int | None:
@@ -93,6 +97,34 @@ def insert_player(db: Session, code: str, name: str, first_round: int) -> None:
 
 def delete_player(db: Session, player_id: int) -> None:
     db.execute(delete(Flip7Player).where(Flip7Player.id == player_id))
+
+
+def save_last_game(db: Session, code: str, restarted_version: int) -> None:
+    """Copy the scores aside before a restart deletes them."""
+    last_game = {
+        "first_rounds": [[player_id, first] for player_id, _, first in list_players(db, code)],
+        "scores": [list(score) for score in list_scores(db, code)],
+    }
+    db.execute(
+        update(Flip7Game)
+        .where(Flip7Game.code == code)
+        .values(last_game=last_game, restarted_version=restarted_version)
+    )
+
+
+def restore_last_game(db: Session, code: str) -> None:
+    """Put back what ``save_last_game`` kept. Only valid while nothing has been
+    written since the restart: the players must be the same and have no scores."""
+    last_game = db.execute(select(Flip7Game.last_game).where(Flip7Game.code == code)).scalar_one()
+    for player_id, first_round in last_game["first_rounds"]:
+        db.execute(
+            update(Flip7Player).where(Flip7Player.id == player_id).values(first_round=first_round)
+        )
+    if last_game["scores"]:
+        db.execute(
+            insert(Flip7Score),
+            [{"player_id": p, "round": r, "points": pts} for p, r, pts in last_game["scores"]],
+        )
 
 
 def reset_scores(db: Session, code: str) -> None:

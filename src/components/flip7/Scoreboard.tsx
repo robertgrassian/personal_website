@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { canBustRest, displayOrder, hasScores, waitingText, type Flip7Game } from "@/lib/flip7";
 import { AddPlayer } from "./AddPlayer";
+import { BackToLastGame } from "./BackToLastGame";
 import { BustRest } from "./BustRest";
 import { NewGame } from "./NewGame";
 import { ScoreEditor } from "./ScoreEditor";
@@ -54,14 +55,19 @@ export function Scoreboard({ code }: { code: string }) {
           {canBustRest(game) && <BustRest game={game} editing={editorOpen} run={run} />}
           <PlayerList game={game} editing={editing} setEditing={setEditing} run={run} />
           {game.winnerId === null && <AddPlayer code={code} run={run} />}
-          {game.players.length > 0 && (
-            <NewGame
-              // Remounts when another phone starts the new game, which drops an open confirmation.
-              key={String(hasScores(game))}
-              game={game}
-              editing={editorOpen}
-              run={run}
-            />
+          {/* A game that can go back has no scores yet, so there is nothing for New game to clear. */}
+          {game.canUndoRestart ? (
+            <BackToLastGame code={code} editing={editorOpen} run={run} />
+          ) : (
+            game.players.length > 0 && (
+              <NewGame
+                // Remounts when another phone starts the new game, which drops an open confirmation.
+                key={String(hasScores(game))}
+                game={game}
+                editing={editorOpen}
+                run={run}
+              />
+            )
           )}
           {/* A keyboard covers the page without lengthening it, so the last player's editor would
               have nowhere to scroll to. Touch only: a mouse means a real keyboard. */}

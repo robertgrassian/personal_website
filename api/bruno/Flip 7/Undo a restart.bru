@@ -1,0 +1,25 @@
+meta {
+  name: Undo a restart
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}{{apiPrefix}}/flip7/games/{{flip7Code}}/undo-restart
+  body: none
+  auth: none
+}
+
+docs {
+  Brings back the scores the last restart cleared, for a new game started by mistake.
+  Same code, same players.
+
+  Only while nothing has changed since the restart, which is when the game reads
+  `canUndoRestart: true`. Entering a score or adding a player ends it.
+
+  - 200 the game as it was before the restart, under a newer version
+  - 404 no such game
+  - 409 there is no restart to undo, or the game has changed since
+  - 429 more than 120 writes to this game in a minute
+  - 503 preview deploy
+}

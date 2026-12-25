@@ -13,8 +13,8 @@ type Props = {
 };
 
 /** Start over with the same code and players. Offered whether or not there is a winner, since a
- *  table can finish a game without entering every score. Asks first: the scores are deleted for
- *  everyone. */
+ *  table can finish a game without entering every score. Asks first: the scores go for everyone,
+ *  and BackToLastGame can only bring them back until the new game changes. */
 export function NewGame({ game, editing, run }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);

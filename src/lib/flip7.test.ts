@@ -26,6 +26,7 @@ const game = (waitingOn: number[], players = PLAYERS): Flip7Game => ({
   round: 2,
   waitingOn,
   winnerId: null,
+  canUndoRestart: false,
   players,
 });
 const ids = (players: Flip7Player[]) => players.map((p) => p.id);
