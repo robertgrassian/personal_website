@@ -95,6 +95,13 @@ def delete_player(db: Session, player_id: int) -> None:
     db.execute(delete(Flip7Player).where(Flip7Player.id == player_id))
 
 
+def reset_scores(db: Session, code: str) -> None:
+    """Delete every score and put every player back in from round 1."""
+    players = select(Flip7Player.id).where(Flip7Player.game_code == code)
+    db.execute(delete(Flip7Score).where(Flip7Score.player_id.in_(players)))
+    db.execute(update(Flip7Player).where(Flip7Player.game_code == code).values(first_round=1))
+
+
 def upsert_score(db: Session, player_id: int, round_number: int, points: int) -> None:
     db.execute(
         pg_insert(Flip7Score)

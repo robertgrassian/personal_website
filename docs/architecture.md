@@ -152,6 +152,10 @@ scores and nothing more sensitive.
 - **Ordering:** every write bumps the game's `version`, and the client ignores
   any response that is not newer than what it shows, so a slow poll cannot undo
   a save.
+- **New game:** restarting deletes the scores and keeps the code and players, so
+  every phone follows along through its next poll. It sends the version it was
+  looking at and is refused if that is stale, so two phones asking at once
+  cannot wipe the game the first one started.
 - **Abuse:** the per-user write limit has no user to charge. Instead each
   game has its own per-minute write limit, players and rounds are capped, and
   creating games is limited site-wide (`services/flip7.py`). Reads are not

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   canBustRest,
   displayOrder,
+  hasScores,
   isCode,
   normalizeCode,
   scrollToReveal,
@@ -61,6 +62,13 @@ test("canBustRest needs one score in the round and someone still to enter", () =
   // A bust is a score too.
   assert.equal(canBustRest(game([1], [scored(1, [5, null]), scored(2, [5, 0])])), true);
   assert.equal(canBustRest(game([], [scored(1, [5, 1]), scored(2, [5, 30])])), false);
+});
+
+test("hasScores is false until the first score, and a bust counts", () => {
+  const unscored = { ...player(1, "Alice", 0), scores: [] };
+  assert.equal(hasScores(game([], [])), false);
+  assert.equal(hasScores(game([1], [unscored])), false);
+  assert.equal(hasScores(game([], [player(1, "Alice", 0)])), true);
 });
 
 test("scrollToReveal centres a covered box and leaves a visible one alone", () => {

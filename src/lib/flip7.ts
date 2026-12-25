@@ -73,6 +73,11 @@ export function canBustRest(game: Flip7Game): boolean {
   );
 }
 
+/** Whether any score is entered, so there is something for a new game to clear. */
+export function hasScores(game: Flip7Game): boolean {
+  return game.players.some((p) => p.scores.length > 0);
+}
+
 type Span = { top: number; bottom: number };
 
 /** How far to scroll to centre `box` in the visible `band`. 0 when it is already all in view. A

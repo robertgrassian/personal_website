@@ -36,6 +36,13 @@ class Flip7PlayerCreate(CamelModel):
     name: str = Field(max_length=MAX_NAME_LENGTH)
 
 
+class Flip7Restart(CamelModel):
+    model_config = FORBID_EXTRA
+
+    # The version the caller was looking at when they asked.
+    version: int
+
+
 class Flip7ScoreWrite(CamelModel):
     model_config = FORBID_EXTRA
 

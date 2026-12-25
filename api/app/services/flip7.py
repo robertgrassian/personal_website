@@ -208,6 +208,20 @@ def get_game(db: Session, code: str) -> Flip7GameRead:
     return _load(db, code, version)
 
 
+def restart_game(db: Session, code: str, seen_version: int) -> Flip7GameRead:
+    """Clear the scores and keep the code and players. Allowed at any point, because
+    a table that stopped entering scores still knows its game is over.
+
+    Refused unless the caller has seen the latest version, so a second phone asking
+    for the same new game cannot wipe the scores already entered in it."""
+    game = _open_for_write(db, code.upper())
+    # _open_for_write has already bumped the version once.
+    if seen_version != game.version - 1:
+        raise GameConflictError("The scores just changed. Check them and try again.")
+    flip7_repo.reset_scores(db, game.code)
+    return _finish_write(db, game)
+
+
 def add_player(db: Session, code: str, raw_name: str) -> Flip7GameRead:
     name = " ".join(raw_name.split())
     # isprintable also rejects NUL, which Postgres cannot store.

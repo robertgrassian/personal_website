@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { canBustRest, type Flip7Game } from "@/lib/flip7";
+import type { Flip7Game } from "@/lib/flip7";
 import { bustRest, type Flip7Result } from "@/lib/flip7Api";
 
 type Props = {
@@ -12,8 +12,7 @@ type Props = {
   run: (write: Promise<Flip7Result>) => Promise<string | null>;
 };
 
-/** Finish the round by busting everyone without a score. Disabled rather than hidden when it does
- *  not apply, so the rows below do not jump after the first score of each round. */
+/** Finish the round by busting everyone without a score. Rendered only while canBustRest. */
 export function BustRest({ game, editing, run }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +29,7 @@ export function BustRest({ game, editing, run }: Props) {
         variant="danger"
         size="none"
         className="w-full px-4 py-3"
-        disabled={saving || editing || !canBustRest(game)}
+        disabled={saving || editing}
         onClick={bust}
       >
         Everyone else busted
