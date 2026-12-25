@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { displayOrder, waitingText, type Flip7Game } from "@/lib/flip7";
+import { canBustRest, displayOrder, hasScores, waitingText, type Flip7Game } from "@/lib/flip7";
 import { AddPlayer } from "./AddPlayer";
 import { BustRest } from "./BustRest";
+import { NewGame } from "./NewGame";
 import { ScoreEditor } from "./ScoreEditor";
 import { ShareButton } from "./ShareButton";
 import { useFlip7Game } from "./useFlip7Game";
@@ -31,6 +32,9 @@ export function Scoreboard({ code }: { code: string }) {
     );
   }
 
+  // A player removed on another phone takes their open editor with them.
+  const editorOpen = game?.players.some((p) => p.id === editing?.playerId) ?? false;
+
   return (
     <>
       <header className="flex items-center justify-between gap-4">
@@ -47,26 +51,21 @@ export function Scoreboard({ code }: { code: string }) {
           <div aria-live="polite" className="mt-6 border-y border-divider py-3">
             <Status game={game} />
           </div>
-          {game.winnerId === null && game.players.length > 1 && (
-            <BustRest
+          {canBustRest(game) && <BustRest game={game} editing={editorOpen} run={run} />}
+          <PlayerList game={game} editing={editing} setEditing={setEditing} run={run} />
+          {game.winnerId === null && <AddPlayer code={code} run={run} />}
+          {game.players.length > 0 && (
+            <NewGame
+              // Remounts when another phone starts the new game, which drops an open confirmation.
+              key={String(hasScores(game))}
               game={game}
-              editing={game.players.some((p) => p.id === editing?.playerId)}
+              editing={editorOpen}
               run={run}
             />
           )}
-          <PlayerList game={game} editing={editing} setEditing={setEditing} run={run} />
-          {game.winnerId === null ? (
-            <AddPlayer code={code} run={run} />
-          ) : (
-            <Link href="/flip7" className="mt-6 inline-block text-link hover:underline">
-              Start another game
-            </Link>
-          )}
           {/* A keyboard covers the page without lengthening it, so the last player's editor would
               have nowhere to scroll to. Touch only: a mouse means a real keyboard. */}
-          {game.players.some((p) => p.id === editing?.playerId) && (
-            <div aria-hidden className="hidden h-[60vh] pointer-coarse:block" />
-          )}
+          {editorOpen && <div aria-hidden className="hidden h-[60vh] pointer-coarse:block" />}
         </>
       ) : (
         !offline && <p className="mt-6 text-muted">Loading…</p>

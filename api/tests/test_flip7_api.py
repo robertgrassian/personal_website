@@ -199,6 +199,63 @@ def test_bust_rest_can_finish_the_game_but_not_play_on(client, code) -> None:
 
 
 @requires_db
+def test_restart_keeps_the_players_and_clears_an_unfinished_game(client, code) -> None:
+    alice, bob = _add(client, code, "Alice"), _add(client, code, "Bob")
+    _score(client, code, alice, 1, 30)
+    _score(client, code, bob, 1, 40)
+    # Joins in round 2, but has to be in from round 1 of the next game.
+    cat = _add(client, code, "Cat")
+    seen = _score(client, code, bob, 2, 10).json()
+    assert seen["winnerId"] is None
+
+    response = client.post(f"{BASE}/{code}/restart", json={"version": seen["version"]})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["code"] == code
+    assert body["version"] > seen["version"]
+    assert (body["round"], body["waitingOn"]) == (1, [alice, bob, cat])
+    assert [(p["name"], p["total"], p["scores"]) for p in body["players"]] == [
+        ("Alice", 0, []),
+        ("Bob", 0, []),
+        ("Cat", 0, []),
+    ]
+
+
+@requires_db
+def test_restart_reopens_a_won_game(client, code) -> None:
+    alice = _add(client, code, "Alice")
+    _score(client, code, alice, 1, 100)
+    won = _score(client, code, alice, 2, 100).json()
+    assert won["winnerId"] == alice
+    body = client.post(f"{BASE}/{code}/restart", json={"version": won["version"]}).json()
+    assert (body["winnerId"], body["round"]) == (None, 1)
+
+
+@requires_db
+def test_a_stale_restart_cannot_wipe_the_new_game(client, code) -> None:
+    alice = _add(client, code, "Alice")
+    seen = _score(client, code, alice, 1, 30).json()["version"]
+    assert client.post(f"{BASE}/{code}/restart", json={"version": seen}).status_code == 200
+    fresh = _score(client, code, alice, 1, 12).json()
+
+    assert client.post(f"{BASE}/{code}/restart", json={"version": seen}).status_code == 409
+    assert client.get(f"{BASE}/{code}").json() == fresh
+
+
+@requires_db
+def test_restart_leaves_other_games_alone(client, code) -> None:
+    _score(client, code, _add(client, code, "Alice"), 1, 30)
+    before = client.get(f"{BASE}/{code}").json()
+    other = client.post(BASE).json()
+    try:
+        path = f"{BASE}/{other['code']}/restart"
+        assert client.post(path, json={"version": other["version"]}).status_code == 200
+        assert client.get(f"{BASE}/{code}").json() == before
+    finally:
+        _sql("DELETE FROM flip7.games WHERE code = :code", code=other["code"])
+
+
+@requires_db
 def test_a_repeated_save_does_not_count_twice(client, code) -> None:
     alice = _add(client, code, "Alice")
     _add(client, code, "Bob")

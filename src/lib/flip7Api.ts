@@ -51,5 +51,8 @@ export const setScore = (code: string, playerId: number, round: number, points: 
   call(`${playerPath(code, playerId)}/scores/${round}`, "PUT", { points });
 export const clearScore = (code: string, playerId: number, round: number) =>
   call(`${playerPath(code, playerId)}/scores/${round}`, "DELETE");
+// `version` is the one on screen. The API refuses an older one.
+export const restartGame = (code: string, version: number) =>
+  call(`/${code}/restart`, "POST", { version });
 export const bustRest = (code: string, round: number) =>
   call(`/${code}/rounds/${round}/bust-rest`, "POST");

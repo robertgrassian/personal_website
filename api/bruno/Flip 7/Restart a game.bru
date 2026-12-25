@@ -1,0 +1,36 @@
+meta {
+  name: Restart a game
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}{{apiPrefix}}/flip7/games/{{flip7Code}}/restart
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "version": 1
+  }
+}
+
+docs {
+  Starts a new game under the same code with the same players: every score is deleted
+  and everyone is in from round 1. Works whether or not anyone has won.
+
+  `version` is the one from the last read. An older one is refused, so a second phone
+  asking for the same new game cannot wipe it.
+
+  - 200 the game, back in round 1
+  - 404 no such game
+  - 409 the game has changed since that version
+  - 422 a missing version
+  - 429 more than 120 writes to this game in a minute
+  - 503 preview deploy
+}

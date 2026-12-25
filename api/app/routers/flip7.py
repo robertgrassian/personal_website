@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, Path, status
 from app.core.db import DbSession
 from app.core.guards import forbid_in_preview
 from app.models.flip7 import CODE_LENGTH, MAX_ROUNDS
-from app.schemas.flip7 import Flip7GameRead, Flip7PlayerCreate, Flip7ScoreWrite
+from app.schemas.flip7 import Flip7GameRead, Flip7PlayerCreate, Flip7Restart, Flip7ScoreWrite
 from app.services import flip7 as flip7_service
 
 router = APIRouter(prefix="/flip7/games", tags=["flip7"])
@@ -41,6 +41,12 @@ def create_game(db: DbSession) -> Flip7GameRead:
 def read_game(db: DbSession, code: CodeParam) -> Flip7GameRead:
     """The scoreboard. Polled by every open phone. 404 for an unknown code."""
     return flip7_service.get_game(db, code)
+
+
+@router.post("/{code}/restart", dependencies=_WRITE)
+def restart_game(db: DbSession, code: CodeParam, payload: Flip7Restart) -> Flip7GameRead:
+    """New game, same code and players. 409 when `version` is not the latest."""
+    return flip7_service.restart_game(db, code, payload.version)
 
 
 @router.post("/{code}/players", status_code=status.HTTP_201_CREATED, dependencies=_WRITE)
