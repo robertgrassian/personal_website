@@ -27,6 +27,7 @@ export function BustRest({ game, editing, run }: Props) {
   return (
     <div className="mt-3">
       <Button
+        variant="danger"
         size="none"
         className="w-full px-4 py-3"
         disabled={saving || editing || !canBustRest(game)}
