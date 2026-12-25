@@ -75,6 +75,8 @@ def derive_game(
     version: int,
     players: list[tuple[int, str, int]],
     scores: list[tuple[int, int, int]],
+    *,
+    can_undo_restart: bool = False,
 ) -> Flip7GameRead:
     """The whole scoreboard from its rows: (id, name, first_round) per player and
     (player_id, round, points) per score."""
@@ -135,13 +137,18 @@ def derive_game(
         round=current,
         waiting_on=[] if winner_id is not None else missing(current),
         winner_id=winner_id,
+        can_undo_restart=can_undo_restart,
         players=reads,
     )
 
 
-def _load(db: Session, code: str, version: int) -> Flip7GameRead:
+def _load(db: Session, code: str, version: int, *, can_undo_restart: bool = False) -> Flip7GameRead:
     return derive_game(
-        code, version, flip7_repo.list_players(db, code), flip7_repo.list_scores(db, code)
+        code,
+        version,
+        flip7_repo.list_players(db, code),
+        flip7_repo.list_scores(db, code),
+        can_undo_restart=can_undo_restart,
     )
 
 
@@ -165,8 +172,10 @@ def _open_for_write(db: Session, code: str) -> Flip7GameRead:
     return _load(db, code, version)
 
 
-def _finish_write(db: Session, before: Flip7GameRead) -> Flip7GameRead:
-    after = _load(db, before.code, before.version)
+def _finish_write(
+    db: Session, before: Flip7GameRead, *, can_undo_restart: bool = False
+) -> Flip7GameRead:
+    after = _load(db, before.code, before.version, can_undo_restart=can_undo_restart)
     db.commit()
     return after
 
@@ -202,10 +211,11 @@ def get_game(db: Session, code: str) -> Flip7GameRead:
     # The version is read before the rows. A write landing in between pairs new
     # rows with the old version, which the next poll replaces; the other order
     # would pair old rows with the new version, and clients would keep them.
-    version = flip7_repo.get_version(db, code)
-    if version is None:
+    versions = flip7_repo.get_versions(db, code)
+    if versions is None:
         raise GameNotFoundError(code)
-    return _load(db, code, version)
+    version, restarted_version = versions
+    return _load(db, code, version, can_undo_restart=restarted_version == version)
 
 
 def restart_game(db: Session, code: str, seen_version: int) -> Flip7GameRead:
@@ -218,7 +228,21 @@ def restart_game(db: Session, code: str, seen_version: int) -> Flip7GameRead:
     # _open_for_write has already bumped the version once.
     if seen_version != game.version - 1:
         raise GameConflictError("The scores just changed. Check them and try again.")
+    flip7_repo.save_last_game(db, game.code, game.version)
     flip7_repo.reset_scores(db, game.code)
+    return _finish_write(db, game, can_undo_restart=True)
+
+
+def undo_restart(db: Session, code: str) -> Flip7GameRead:
+    """Bring back the scores the last restart cleared, for a new game started by
+    mistake. Refused once anything has been written since, which also covers a
+    second phone asking for the same undo."""
+    game = _open_for_write(db, code.upper())
+    versions = flip7_repo.get_versions(db, game.code)
+    # _open_for_write has already bumped the version once.
+    if versions is None or versions[1] != game.version - 1:
+        raise GameConflictError("The game has changed, so the last one can't be brought back.")
+    flip7_repo.restore_last_game(db, game.code)
     return _finish_write(db, game)
 
 

@@ -61,7 +61,9 @@ reasoning behind the shape, which the models themselves don't record.
   current round and the winner are derived on read (`derive_game` in
   `app/services/flip7.py`) and never stored, so fixing an old score fixes the rest. One row
   per (player, round) means two phones saving different scores never overwrite each other,
-  which one JSON column would allow. Games idle for a week are deleted when the next one is
+  which one JSON column would allow. The exception is `games.last_game`, the scores a
+  restart cleared, kept so it can be undone: it is written once and never edited. The offer
+  stands while `restarted_version` equals `version`, so every later write ends it. Games idle for a week are deleted when the next one is
   created.
 - **A shared catalog plus per-user link tables.** `game_metadata` holds the game (name,
   cover, genres, release date, the platforms it released on); `played_games` and

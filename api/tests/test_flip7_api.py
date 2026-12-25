@@ -243,6 +243,60 @@ def test_a_stale_restart_cannot_wipe_the_new_game(client, code) -> None:
 
 
 @requires_db
+def test_undo_restart_brings_the_last_game_back(client, code) -> None:
+    alice, bob = _add(client, code, "Alice"), _add(client, code, "Bob")
+    _score(client, code, alice, 1, 30)
+    _score(client, code, bob, 1, 0)
+    # A late joiner, who must not owe round 1 afterwards.
+    _add(client, code, "Cat")
+    before = _score(client, code, bob, 2, 10).json()
+    assert before["canUndoRestart"] is False
+
+    restarted = client.post(f"{BASE}/{code}/restart", json={"version": before["version"]}).json()
+    assert restarted["canUndoRestart"] is True
+    # Other phones learn of the offer by polling.
+    assert client.get(f"{BASE}/{code}").json() == restarted
+
+    response = client.post(f"{BASE}/{code}/undo-restart")
+    assert response.status_code == 200
+    restored = response.json()
+    assert restored["version"] > restarted["version"]
+    assert {**restored, "version": 0} == {**before, "version": 0}
+    assert client.get(f"{BASE}/{code}").json() == restored
+
+    # A second phone asking for the same undo changes nothing.
+    assert client.post(f"{BASE}/{code}/undo-restart").status_code == 409
+    assert client.get(f"{BASE}/{code}").json() == restored
+
+    # The restored game can be restarted and undone again.
+    client.post(f"{BASE}/{code}/restart", json={"version": restored["version"]})
+    again = client.post(f"{BASE}/{code}/undo-restart").json()
+    assert again["players"] == before["players"]
+
+
+@requires_db
+@pytest.mark.parametrize("change", ["score", "player"])
+def test_undo_restart_ends_once_the_new_game_changes(client, code, change) -> None:
+    alice = _add(client, code, "Alice")
+    assert client.post(f"{BASE}/{code}/undo-restart").status_code == 409
+    seen = _score(client, code, alice, 1, 30).json()["version"]
+    client.post(f"{BASE}/{code}/restart", json={"version": seen})
+
+    # A refused write is not a change.
+    assert _score(client, code, alice, 5, 10).status_code == 409
+    assert client.get(f"{BASE}/{code}").json()["canUndoRestart"] is True
+
+    if change == "score":
+        _score(client, code, alice, 1, 12)
+    else:
+        _add(client, code, "Bob")
+    fresh = client.get(f"{BASE}/{code}").json()
+    assert fresh["canUndoRestart"] is False
+    assert client.post(f"{BASE}/{code}/undo-restart").status_code == 409
+    assert client.get(f"{BASE}/{code}").json() == fresh
+
+
+@requires_db
 def test_restart_leaves_other_games_alone(client, code) -> None:
     _score(client, code, _add(client, code, "Alice"), 1, 30)
     before = client.get(f"{BASE}/{code}").json()
@@ -401,5 +455,7 @@ def test_every_write_is_refused_on_preview() -> None:
         client.put(f"{BASE}/BCDF/players/1/scores/1", json={"points": 1}),
         client.delete(f"{BASE}/BCDF/players/1/scores/1"),
         client.post(f"{BASE}/BCDF/rounds/1/bust-rest"),
+        client.post(f"{BASE}/BCDF/restart", json={"version": 1}),
+        client.post(f"{BASE}/BCDF/undo-restart"),
     ]
-    assert [w.status_code for w in writes] == [503] * 6
+    assert [w.status_code for w in writes] == [503] * 8

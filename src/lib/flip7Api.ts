@@ -54,5 +54,6 @@ export const clearScore = (code: string, playerId: number, round: number) =>
 // `version` is the one on screen. The API refuses an older one.
 export const restartGame = (code: string, version: number) =>
   call(`/${code}/restart`, "POST", { version });
+export const undoRestart = (code: string) => call(`/${code}/undo-restart`, "POST");
 export const bustRest = (code: string, round: number) =>
   call(`/${code}/rounds/${round}/bust-rest`, "POST");

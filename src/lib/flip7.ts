@@ -19,6 +19,8 @@ export type Flip7Game = {
   round: number;
   waitingOn: number[];
   winnerId: number | null;
+  // Nothing has changed since a new game cleared the scores, so they can come back.
+  canUndoRestart: boolean;
   // In order of place.
   players: Flip7Player[];
 };

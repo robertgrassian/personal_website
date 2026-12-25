@@ -26,6 +26,8 @@ class Flip7GameRead(CamelModel):
     # Ids of players whose score the current round still needs. Empty once won.
     waiting_on: list[int]
     winner_id: int | None
+    # Nothing has changed since a new game cleared the scores, so they can come back.
+    can_undo_restart: bool
     # By place; ties in the order they joined.
     players: list[Flip7PlayerRead]
 

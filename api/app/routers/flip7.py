@@ -49,6 +49,12 @@ def restart_game(db: DbSession, code: CodeParam, payload: Flip7Restart) -> Flip7
     return flip7_service.restart_game(db, code, payload.version)
 
 
+@router.post("/{code}/undo-restart", dependencies=_WRITE)
+def undo_restart(db: DbSession, code: CodeParam) -> Flip7GameRead:
+    """Bring back the scores a restart cleared. 409 once the game has changed since."""
+    return flip7_service.undo_restart(db, code)
+
+
 @router.post("/{code}/players", status_code=status.HTTP_201_CREATED, dependencies=_WRITE)
 def add_player(db: DbSession, code: CodeParam, payload: Flip7PlayerCreate) -> Flip7GameRead:
     """409 when the name is taken, the game is full, or it is over."""

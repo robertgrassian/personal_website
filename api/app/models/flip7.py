@@ -9,6 +9,7 @@ rows, where a shared document would have the second save erase the first.
 """
 
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import (
     BigInteger,
@@ -21,6 +22,7 @@ from sqlalchemy import (
     Text,
     func,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
@@ -63,6 +65,12 @@ class Flip7Game(Base):
         DateTime(timezone=True), server_default=func.now()
     )
     write_count: Mapped[int] = mapped_column(Integer, server_default="0")
+    # What the last restart cleared, and the version it left the game at. The restart
+    # can be undone only while `version` still equals that, so any later write ends
+    # the offer without having to know about it. JSON is safe here, unlike for live
+    # scores, because it is written once and never edited.
+    last_game: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    restarted_version: Mapped[int | None] = mapped_column(Integer)
 
     __table_args__ = (CheckConstraint(CODE_CHECK_SQL, name="code_format"), {"schema": SCHEMA})
 
