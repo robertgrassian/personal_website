@@ -65,6 +65,14 @@ export function waitingText(game: Flip7Game): string {
   return `Waiting on ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
+/** Whether some, but not all, of the current round is entered, so there is an "everyone else". */
+export function canBustRest(game: Flip7Game): boolean {
+  return (
+    game.waitingOn.length > 0 &&
+    game.players.some((p) => (p.scores[game.round - 1] ?? null) !== null)
+  );
+}
+
 type Span = { top: number; bottom: number };
 
 /** How far to scroll to centre `box` in the visible `band`. 0 when it is already all in view. A

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { displayOrder, waitingText, type Flip7Game } from "@/lib/flip7";
 import { AddPlayer } from "./AddPlayer";
+import { BustRest } from "./BustRest";
 import { ScoreEditor } from "./ScoreEditor";
 import { ShareButton } from "./ShareButton";
 import { useFlip7Game } from "./useFlip7Game";
@@ -46,6 +47,13 @@ export function Scoreboard({ code }: { code: string }) {
           <div aria-live="polite" className="mt-6 border-y border-divider py-3">
             <Status game={game} />
           </div>
+          {game.winnerId === null && game.players.length > 1 && (
+            <BustRest
+              game={game}
+              editing={game.players.some((p) => p.id === editing?.playerId)}
+              run={run}
+            />
+          )}
           <PlayerList game={game} editing={editing} setEditing={setEditing} run={run} />
           {game.winnerId === null ? (
             <AddPlayer code={code} run={run} />

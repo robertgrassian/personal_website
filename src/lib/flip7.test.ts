@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  canBustRest,
   displayOrder,
   isCode,
   normalizeCode,
@@ -47,6 +48,19 @@ test("waitingText names a few players and counts many", () => {
   assert.equal(waitingText(game([1, 2, 3])), "Waiting on everyone");
   const many = [1, 2, 3, 4, 5].map((i) => player(i, `P${i}`, 0));
   assert.equal(waitingText(game([1, 2, 3, 4], many)), "Waiting on 4 players");
+});
+
+test("canBustRest needs one score in the round and someone still to enter", () => {
+  const scored = (id: number, scores: (number | null)[]) => ({
+    ...player(id, `P${id}`, 0),
+    scores,
+  });
+  // game() is in round 2.
+  assert.equal(canBustRest(game([1, 2], [scored(1, [5]), scored(2, [5])])), false);
+  assert.equal(canBustRest(game([1], [scored(1, [5, null]), scored(2, [5, 30])])), true);
+  // A bust is a score too.
+  assert.equal(canBustRest(game([1], [scored(1, [5, null]), scored(2, [5, 0])])), true);
+  assert.equal(canBustRest(game([], [scored(1, [5, 1]), scored(2, [5, 30])])), false);
 });
 
 test("scrollToReveal centres a covered box and leaves a visible one alone", () => {
